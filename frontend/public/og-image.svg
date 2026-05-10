@@ -1,0 +1,29 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ChatNet preview image">
+  <defs>
+    <linearGradient id="bg" x1="96" y1="54" x2="1088" y2="590" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#07101F" />
+      <stop offset="0.55" stop-color="#0A1630" />
+      <stop offset="1" stop-color="#123C77" />
+    </linearGradient>
+    <linearGradient id="accent" x1="224" y1="158" x2="603" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#56A8FF" />
+      <stop offset="1" stop-color="#0B5CFF" />
+    </linearGradient>
+    <filter id="blur" x="0" y="0" width="1200" height="630" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="34" />
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="188" cy="120" r="118" fill="#1E8DFF" fill-opacity="0.18" filter="url(#blur)" />
+  <circle cx="1028" cy="510" r="164" fill="#19D3FF" fill-opacity="0.14" filter="url(#blur)" />
+  <rect x="108" y="90" width="984" height="450" rx="42" fill="#0B1428" fill-opacity="0.84" stroke="rgba(255,255,255,0.10)" />
+  <rect x="148" y="132" width="112" height="112" rx="30" fill="url(#accent)" />
+  <path d="M176 161C176 154.373 181.373 149 188 149H220C231.046 149 240 157.954 240 169V188C240 199.046 231.046 208 220 208H204L189 220V208H188C181.373 208 176 202.627 176 196V161Z" fill="white" fill-opacity="0.96" />
+  <text x="148" y="320" fill="#F6FAFF" font-family="Inter, Arial, sans-serif" font-size="88" font-weight="800" letter-spacing="-2">ChatNet</text>
+  <text x="148" y="388" fill="#B7C7DE" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="500">Real-time chat and voice calling</text>
+  <text x="148" y="448" fill="#8CA0B8" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="400">Presence, direct messaging, and WebRTC audio calls.</text>
+  <rect x="870" y="148" width="158" height="44" rx="22" fill="#16345F" />
+  <text x="919" y="177" fill="#DCEAFF" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Web App</text>
+  <rect x="870" y="208" width="208" height="44" rx="22" fill="#102845" />
+  <text x="974" y="237" fill="#AFC4DF" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" text-anchor="middle">Socket.io + Supabase</text>
+</svg>

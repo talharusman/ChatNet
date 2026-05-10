@@ -1,0 +1,13 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ChatNet icon">
+  <defs>
+    <linearGradient id="g" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1E8DFF" />
+      <stop offset="1" stop-color="#0B5CFF" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="#081225" />
+  <path d="M18 19C18 15.6863 20.6863 13 24 13H40C44.9706 13 49 17.0294 49 22V34C49 38.9706 44.9706 43 40 43H30.5L21 51V43H24C20.6863 43 18 40.3137 18 37V19Z" fill="url(#g)" />
+  <circle cx="27.5" cy="26.5" r="2.5" fill="#EAF4FF" />
+  <circle cx="34" cy="26.5" r="2.5" fill="#EAF4FF" />
+  <circle cx="40.5" cy="26.5" r="2.5" fill="#EAF4FF" />
+</svg>
