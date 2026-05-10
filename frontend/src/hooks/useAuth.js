@@ -57,14 +57,24 @@ export function useAuth() {
         .from('profiles')
         .insert({
           id: userId,
-          username,
-          display_name: displayName,
+          username: username || email.split('@')[0],
+          display_name: displayName || email,
         });
 
       if (profileError) {
-        console.error('Profile creation error (non-fatal):', profileError);
-        // We still consider signup successful even if profile insert fails
-        // Client can retry profile creation in next step
+        console.error('Profile creation error details:', {
+          code: profileError.code,
+          message: profileError.message,
+          details: profileError.details,
+        });
+        
+        // If it's an RLS policy error, provide helpful message
+        if (profileError.message?.includes('row level security') || profileError.code === 'PGRST100') {
+          console.warn('RLS policy prevented profile creation. Check Supabase profiles table RLS settings.');
+          setError('Profile creation issue: Check if RLS is enabled on profiles table. It should be DISABLED per setup guide.');
+        } else {
+          console.warn('Profile creation failed but signup succeeded. You may not see your display name until next login.');
+        }
       }
 
       return { success: true, user: data.user };

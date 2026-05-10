@@ -30,6 +30,7 @@ export function ChatPage() {
 
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const [error, setError] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
   const [imageUploadError, setImageUploadError] = useState(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState(null);
@@ -47,7 +48,28 @@ export function ChatPage() {
         setConnectionStatus('connecting');
 
         // Get user's profile from Supabase
-        const profile = await getProfile(user.id);
+        let profile = await getProfile(user.id);
+        
+        // If profile doesn't exist, create it (backup for registration failures)
+        if (!profile) {
+          console.log('Profile not found, creating backup profile for user:', user.id);
+          const { error: createError } = await supabase
+            .from('profiles')
+            .insert({
+              id: user.id,
+              username: user.email?.split('@')[0] || 'user',
+              display_name: user.email,
+            });
+          
+          if (createError) {
+            console.warn('Failed to create backup profile:', createError);
+          } else {
+            // Fetch the newly created profile
+            profile = await getProfile(user.id);
+          }
+        }
+        
+        setUserProfile(profile || { display_name: user.email });
 
         // Initialize socket with JWT token
         const socket = initSocket(session.access_token);
@@ -258,7 +280,7 @@ export function ChatPage() {
       <header style={styles.header}>
         <h1 style={styles.title}>ChatNet</h1>
         <div style={styles.headerRight}>
-          <span style={styles.userInfo}>Welcome, {user?.email}</span>
+          <span style={styles.userInfo}>Welcome, {userProfile?.display_name || user?.email}</span>
           <button style={styles.logoutButton} onClick={handleLogout}>
             Logout
           </button>
