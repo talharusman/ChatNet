@@ -17,8 +17,15 @@ export function ChatPage() {
   const { user, session, getProfile, signOut } = useAuth();
   const [socketReady, setSocketReady] = useState(0);
   const { onlineUsers, loading: presenceLoading } = usePresence(socketReady);
-  const { conversations, sendMessage, getConversation } = useMessages(user?.id, socketReady);
-  const { callState, remoteUser, startCall, acceptCall, rejectCall, endCall, remoteAudioRef } =
+  const {
+    conversations,
+    sendMessage,
+    getConversation,
+    loadConversation,
+    loadRecentPeers,
+    recentPeers,
+  } = useMessages(user?.id, socketReady);
+  const { callState, remoteUser, startCall, acceptCall, rejectCall, endCall, remoteAudioRef, toggleMute, isMuted } =
     useWebRTC(user?.id, socketReady);
 
   const [connectionStatus, setConnectionStatus] = useState('connecting');
@@ -26,7 +33,7 @@ export function ChatPage() {
   const [imageUploadError, setImageUploadError] = useState(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState(null);
-  const [userProfiles, setUserProfiles] = useState({});
+  const [contacts, setContacts] = useState([]);
 
   // Initialize socket on mount
   useEffect(() => {
@@ -91,19 +98,67 @@ export function ChatPage() {
     };
   }, [user, session]);
 
-  // Load profiles for online users
+  // Load recent peers from stored messages and merge them with online users
   useEffect(() => {
-    const loadProfiles = async () => {
-      const profiles = {};
-      for (const onlineUser of onlineUsers) {
-        if (!userProfiles[onlineUser.id]) {
-          profiles[onlineUser.id] = onlineUser;
-        }
-      }
-      setUserProfiles((prev) => ({ ...prev, ...profiles }));
+    const mergeContacts = () => {
+      const contactMap = new Map();
+
+      recentPeers.forEach((peer) => {
+        if (!peer?.id || peer.id === user?.id) return;
+        contactMap.set(peer.id, {
+          ...peer,
+          isOnline: false,
+        });
+      });
+
+      onlineUsers.forEach((onlineUser) => {
+        if (!onlineUser?.id || onlineUser.id === user?.id) return;
+
+        const existing = contactMap.get(onlineUser.id) || {};
+        contactMap.set(onlineUser.id, {
+          ...existing,
+          ...onlineUser,
+          isOnline: true,
+        });
+      });
+
+      const mergedContacts = Array.from(contactMap.values()).sort((left, right) => {
+        const leftTime = left.lastMessageAt || 0;
+        const rightTime = right.lastMessageAt || 0;
+        return rightTime - leftTime;
+      });
+
+      setContacts(mergedContacts);
     };
-    loadProfiles();
-  }, [onlineUsers]);
+
+    mergeContacts();
+  }, [onlineUsers, recentPeers, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      return;
+    }
+
+    loadRecentPeers().catch((err) => {
+      console.error('Failed to load recent peers:', err);
+    });
+  }, [user?.id, loadRecentPeers]);
+
+  useEffect(() => {
+    if (!selectedUserId && contacts.length > 0) {
+      setSelectedUserId(contacts[0].id);
+    }
+  }, [contacts, selectedUserId]);
+
+  useEffect(() => {
+    if (!selectedUserId) {
+      return;
+    }
+
+    loadConversation(selectedUserId).catch((err) => {
+      console.error('Failed to load conversation history:', err);
+    });
+  }, [selectedUserId, loadConversation]);
 
   const handleLogout = async () => {
     await signOut();
@@ -177,7 +232,7 @@ export function ChatPage() {
     }
   };
 
-  const selectedUser = onlineUsers.find((u) => u.id === selectedUserId);
+  const selectedUser = contacts.find((u) => u.id === selectedUserId) || onlineUsers.find((u) => u.id === selectedUserId);
   const messages = selectedUserId ? getConversation(selectedUserId) : [];
 
   if (connectionStatus === 'connecting') {
@@ -212,10 +267,11 @@ export function ChatPage() {
 
       <div style={styles.main}>
         <Sidebar
-          onlineUsers={onlineUsers.filter((u) => u.id !== user?.id)}
+          users={contacts}
           selectedUserId={selectedUserId}
           onSelectUser={handleSelectUser}
           isLoading={presenceLoading}
+          title="Recent Chats"
         />
 
         <div style={styles.chatArea}>
@@ -247,7 +303,7 @@ export function ChatPage() {
       )}
 
       {callState === 'in-call' && remoteUser && (
-        <ActiveCall remotePeer={remoteUser} onEndCall={endCall} remoteAudioRef={remoteAudioRef} />
+        <ActiveCall remotePeer={remoteUser} onEndCall={endCall} remoteAudioRef={remoteAudioRef} onToggleMute={toggleMute} isMuted={isMuted} />
       )}
     </div>
   );

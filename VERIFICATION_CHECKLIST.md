@@ -3,9 +3,10 @@
 Use this list to verify all features work correctly after setup.
 
 ## Prerequisites
+
 - Supabase project configured (see SUPABASE_SETUP.md)
-- Backend running on http://localhost:4000
-- Frontend running on http://localhost:5173
+- Backend running on <http://localhost:4000>
+- Frontend running on <http://localhost:5173>
 
 ---
 
@@ -27,6 +28,10 @@ Use this list to verify all features work correctly after setup.
 - [ ] **Session Persistence**: Refresh page while logged in
   - Should remain logged in
   - Socket should reconnect automatically
+
+- [ ] **Message History Persistence**: Send a message, refresh, and reopen the chat
+  - Previously sent text and image messages should still be visible
+  - The last conversation should be selectable even if the peer is offline
 
 ---
 
@@ -62,6 +67,7 @@ Use this list to verify all features work correctly after setup.
   
 - [ ] **Multiple Conversations**: Open DM with user A, then user B
   - Switching between users should show correct message history for each
+  - History should remain after refresh and page reload
   
 - [ ] **Timestamps**: Messages should show timestamp
   - Format should be readable (HH:MM:SS) or similar
@@ -114,7 +120,7 @@ Use this list to verify all features work correctly after setup.
   - `dm:message` routing logs
   - `Call offer/answer` logs
   
-- [ ] **Error Handling**: 
+- [ ] **Error Handling**:
   - Try opening socket without JWT token: should reject with "No auth token provided"
   - Try accessing with invalid token: should reject with "Invalid or expired token"
   

@@ -1,4 +1,4 @@
-## Supabase setup for ChatNet (auth, profiles, images, voice notes)
+# Supabase setup for ChatNet (auth, profiles, images, voice notes)
 
 This guide explains **every step** needed to make Supabase work correctly with this project, including the **voice note** feature and **image uploads**.
 
@@ -6,7 +6,7 @@ Follow this in order. If any step is unclear, you can tell me which step number 
 
 ---
 
-### 1. Create your Supabase project
+## 1. Create your Supabase project
 
 1. Go to `https://supabase.com` and log in.
 2. Click **New project**.
@@ -18,7 +18,7 @@ Follow this in order. If any step is unclear, you can tell me which step number 
 
 ---
 
-### 2. Get API URL and anon key (for frontend)
+## 2. Get API URL and anon key (for frontend)
 
 1. In your project, left sidebar → **Project Settings** → **API**.
 2. Under **Project URL**, copy the URL (looks like `https://xxxx.supabase.co`).
@@ -47,7 +47,7 @@ Now, in your local project:
 
 ---
 
-### 3. Enable email/password auth
+## 3. Enable email/password auth
 
 1. In Supabase, left sidebar → **Authentication** → **Providers**.
 2. Under **Email**:
@@ -58,7 +58,7 @@ You can leave other providers (GitHub, Google, etc.) disabled.
 
 ---
 
-### 4. Create the `profiles` table
+## 4. Create the `profiles` table
 
 The app expects a `profiles` table to store `username` and `display_name` for each user.
 
@@ -83,7 +83,54 @@ The app expects a `profiles` table to store `username` and `display_name` for ea
 
 ---
 
-### 5. Create storage buckets for images and voice notes
+### 4.5. Create the `messages` table
+
+The app now stores direct messages in Postgres so they survive refreshes and later logins.
+
+1. In Supabase, left sidebar → **SQL** → **New query**.
+2. Paste this SQL and run it:
+
+```sql
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  from_user_id uuid not null references auth.users (id) on delete cascade,
+  to_user_id uuid not null references auth.users (id) on delete cascade,
+  type text not null,
+  text text,
+  image_url text,
+  audio_url text,
+  client_message_id text,
+  sent_at bigint not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists messages_thread_lookup
+on public.messages (from_user_id, to_user_id, sent_at);
+
+alter table public.messages enable row level security;
+```
+
+1. Add these policies so participants can read their own conversation and authenticated users can insert their own messages:
+
+```sql
+create policy if not exists "Read own messages"
+on public.messages
+for select
+to authenticated
+using (auth.uid() = from_user_id or auth.uid() = to_user_id);
+
+create policy if not exists "Insert own messages"
+on public.messages
+for insert
+to authenticated
+with check (auth.uid() = from_user_id);
+```
+
+The backend uses the Supabase service role key, so it can write history even if the insert policy changes later. The select policy is what lets the frontend reload message history after a refresh.
+
+---
+
+## 5. Create storage buckets for images and voice notes
 
 The app uses **two** buckets:
 
@@ -92,14 +139,14 @@ The app uses **two** buckets:
 
 Do this for **each** bucket.
 
-#### 5.1. `chat-images` bucket
+### 5.1. `chat-images` bucket
 
 1. Left sidebar → **Storage** → **Create new bucket**.
 2. Name: `chat-images`.
 3. **Public bucket**: **ON**.
 4. Create.
 
-#### 5.2. `chat-voice` bucket
+### 5.2. `chat-voice` bucket
 
 1. Left sidebar → **Storage** → **Create new bucket**.
 2. Name: `chat-voice`.
@@ -114,7 +161,7 @@ We fix that next.
 
 ---
 
-### 6. Fix RLS for storage (images and voice notes)
+## 6. Fix RLS for storage (images and voice notes)
 
 Supabase Storage is backed by the table `storage.objects`. RLS is **enabled** on this table. You must add policies so **authenticated users** can upload and read from your buckets.
 
@@ -127,11 +174,11 @@ We’ll add **four** policies:
 
 > Note: You are logged in via email/password, so your role in Supabase is `authenticated`. The policies must at least allow `authenticated` (or `public`) for INSERT.
 
-#### 6.1. Open the SQL editor
+### 6.1. Open the SQL editor
 
 1. Left sidebar → **SQL** → **New query**.
 
-#### 6.2. Insert policies for uploads
+### 6.2. Insert policies for uploads
 
 Paste this SQL and run it **once**:
 
@@ -151,7 +198,7 @@ to authenticated
 with check (bucket_id = 'chat-voice');
 ```
 
-#### 6.3. Insert policies for reads (public access)
+### 6.3. Insert policies for reads (public access)
 
 For public **read** (so URLs work without a token), run:
 
@@ -173,7 +220,7 @@ using (bucket_id = 'chat-voice');
 
 > If you prefer only logged-in users to read the files, change `to public` to `to authenticated` in the `select` policies.
 
-#### 6.4. Confirm policies
+### 6.4. Confirm policies
 
 1. Left sidebar → **Authentication** → **Policies**, or **Database** → **Policies**.
 2. Find the table `storage.objects`.
@@ -186,7 +233,7 @@ If you still see `new row violates row-level security policy` after this, double
 
 ---
 
-### 7. Restart and test the app
+## 7. Restart and test the app
 
 1. Make sure backend is running:
 
@@ -223,5 +270,3 @@ If any of these fail:
 - Make sure the policies under `storage.objects` include both **insert** and **select** for your buckets.
 
 Once these steps are followed exactly, the `new row violates row-level security policy` and `400` errors for voice notes and images should be resolved.
-
-

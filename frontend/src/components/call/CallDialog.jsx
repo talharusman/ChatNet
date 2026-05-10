@@ -77,9 +77,8 @@ export function CallingStatus({ remotePeer, onCancel }) {
 /**
  * ActiveCall: overlay for ongoing call with timer and controls.
  */
-export function ActiveCall({ remotePeer, onEndCall, remoteAudioRef }) {
+export function ActiveCall({ remotePeer, onEndCall, remoteAudioRef, onToggleMute, isMuted }) {
   const [callDuration, setCallDuration] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
   const [isSpeaker, setIsSpeaker] = useState(true);
   const callStartTimeRef = useRef(Date.now());
 
@@ -98,8 +97,9 @@ export function ActiveCall({ remotePeer, onEndCall, remoteAudioRef }) {
   useEffect(() => {
     const handleFocus = () => {
       if (remoteAudioRef.current) {
-        remoteAudioRef.current.play?.().catch(() => {
-          // Silently handle autoplay restrictions
+        console.log('Window focused, resuming audio');
+        remoteAudioRef.current.play?.().catch((err) => {
+          console.warn('Failed to resume audio on focus:', err.message);
         });
       }
     };
@@ -130,7 +130,15 @@ export function ActiveCall({ remotePeer, onEndCall, remoteAudioRef }) {
           </div>
         </div>
 
-        <audio autoPlay playsInline ref={remoteAudioRef} style={{ display: 'none' }} />
+        <audio 
+          autoPlay 
+          playsInline 
+          controls
+          ref={remoteAudioRef} 
+          style={{ display: 'none' }} 
+          onError={(e) => console.error('Audio element error:', e.target.error)}
+          onLoadedMetadata={() => console.log('Remote audio loaded')}
+        />
 
         <div style={styles.callControls}>
           <button
@@ -138,7 +146,7 @@ export function ActiveCall({ remotePeer, onEndCall, remoteAudioRef }) {
               ...styles.controlButton,
               ...(isMuted ? styles.controlButtonActive : {}),
             }}
-            onClick={() => setIsMuted(!isMuted)}
+            onClick={() => onToggleMute?.()}
             title={isMuted ? 'Unmute' : 'Mute'}
           >
             {isMuted ? '🔇' : '🎤'}

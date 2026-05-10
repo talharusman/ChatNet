@@ -1,22 +1,22 @@
 import React from 'react';
 
 /**
- * Sidebar: displays list of online users.
+ * Sidebar: displays list of chats and online contacts.
  * User click should open DM thread with that user.
  */
-export function Sidebar({ onlineUsers, selectedUserId, onSelectUser, isLoading }) {
+export function Sidebar({ users, selectedUserId, onSelectUser, isLoading, title = 'Chats' }) {
   if (isLoading) {
     return <div style={styles.sidebar}>Loading users...</div>;
   }
 
   return (
     <div style={styles.sidebar}>
-      <h3 style={styles.title}>Online Users ({onlineUsers.length})</h3>
+      <h3 style={styles.title}>{title} ({users.length})</h3>
       <div style={styles.userList}>
-        {onlineUsers.length === 0 ? (
-          <p style={styles.empty}>No other users online</p>
+        {users.length === 0 ? (
+          <p style={styles.empty}>No conversations yet</p>
         ) : (
-          onlineUsers.map((user) => (
+          users.map((user) => (
             <div
               key={user.id}
               style={{
@@ -30,7 +30,16 @@ export function Sidebar({ onlineUsers, selectedUserId, onSelectUser, isLoading }
                 <div style={styles.userName}>{user.display_name || user.username}</div>
                 <div style={styles.userUsername}>@{user.username}</div>
               </div>
-              <div style={styles.onlineDot} />
+              <div
+                style={{
+                  ...styles.onlineDot,
+                  background: user.isOnline
+                    ? 'linear-gradient(135deg, #00d4aa 0%, #00b894 100%)'
+                    : '#d1d7de',
+                  boxShadow: user.isOnline ? '0 0 0 3px rgba(0, 212, 170, 0.2)' : 'none',
+                  animation: user.isOnline ? 'pulse 2s ease-in-out infinite' : 'none',
+                }}
+              />
             </div>
           ))
         )}

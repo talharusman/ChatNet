@@ -44,6 +44,23 @@ const io = new Server(server, {
 // In-memory user tracking (for demo; can be backed by DB later)
 const onlineUsers = new Map(); // socketId -> { id, username, display_name, name }
 const userSockets = new Map(); // userId -> Set<socketId>
+const MESSAGE_TABLE = 'messages';
+
+function normalizeMessageRecord(record) {
+  if (!record) return null;
+
+  return {
+    id: record.id,
+    clientMessageId: record.client_message_id || null,
+    fromUserId: record.from_user_id,
+    toUserId: record.to_user_id,
+    text: record.text ?? undefined,
+    imageUrl: record.image_url ?? undefined,
+    audioUrl: record.audio_url ?? undefined,
+    type: record.type,
+    timestamp: record.sent_at || Date.parse(record.created_at) || Date.now(),
+  };
+}
 
 // Socket.io authentication middleware
 io.use(async (socket, next) => {
@@ -161,13 +178,57 @@ io.on('connection', (socket) => {
   });
 
   // Direct message between two users
-  socket.on('dm:message', ({ toUserId, message }) => {
-    // message = { fromUserId, toUserId, text?, imageUrl?, audioUrl?, type, timestamp }
+  socket.on('dm:message', async ({ toUserId, message }) => {
+    // message = { fromUserId, toUserId, text?, imageUrl?, audioUrl?, type, timestamp, clientMessageId? }
     if (!toUserId || !message || !message.fromUserId) return;
-    // Send to recipient
-    emitToUser(toUserId, 'dm:message', message);
-    // Echo back to sender (for confirmation / local state)
-    emitToUser(message.fromUserId, 'dm:message', message);
+
+    if (socket.userId && message.fromUserId !== socket.userId) {
+      socket.emit('error', 'User ID mismatch');
+      return;
+    }
+
+    const allowedTypes = new Set(['text', 'image', 'audio']);
+    const messageType = allowedTypes.has(message.type) ? message.type : 'text';
+    const sentAt = Number.isFinite(message.timestamp) ? message.timestamp : Date.now();
+    const clientMessageId = message.clientMessageId || null;
+
+    const messageRow = {
+      from_user_id: message.fromUserId,
+      to_user_id: toUserId,
+      type: messageType,
+      text: messageType === 'text' ? message.text || null : null,
+      image_url: messageType === 'image' ? message.imageUrl || null : null,
+      audio_url: messageType === 'audio' ? message.audioUrl || null : null,
+      client_message_id: clientMessageId,
+      sent_at: sentAt,
+    };
+
+    if (supabase) {
+      try {
+        const { data, error } = await supabase.from(MESSAGE_TABLE).insert(messageRow).select('*').single();
+
+        if (error) {
+          throw error;
+        }
+
+        const savedMessage = normalizeMessageRecord(data);
+        emitToUser(toUserId, 'dm:message', savedMessage);
+        emitToUser(message.fromUserId, 'dm:message', savedMessage);
+        return;
+      } catch (err) {
+        console.error('Failed to persist DM message:', err.message);
+      }
+    }
+
+    const fallbackMessage = {
+      ...message,
+      toUserId,
+      timestamp: sentAt,
+      clientMessageId,
+    };
+
+    emitToUser(toUserId, 'dm:message', fallbackMessage);
+    emitToUser(message.fromUserId, 'dm:message', fallbackMessage);
   });
 
   // WebRTC Signaling Events
